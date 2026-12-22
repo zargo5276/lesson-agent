@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>강의안 제작 에이전트</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/tokens.css">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<aside class="chat">
+  <header>강의안 제작 에이전트 <button type="button" class="link" id="fresh">새 강의안</button></header>
+  <div class="log" id="log" aria-live="polite"></div>
+  <form id="ask">
+    <label for="msg">요청이나 고칠 점</label>
+    <textarea id="msg" rows="3" maxlength="2000" placeholder="대상, 주제, 시간을 적어 주세요"></textarea>
+    <button type="submit" id="send">보내기</button>
+  </form>
+</aside>
+<main>
+  <article id="plan"></article>
+  <section class="approve" id="approve" aria-live="polite" hidden>
+    <p><b id="asktext"></b><span id="file"></span></p>
+    <button type="button" class="ghost" id="revise">고칠 점 적기</button>
+    <button type="button" id="ok">저장 승인</button>
+  </section>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,90 @@
+/* 디자인 기본 값: 글꼴, 색, 간격, 모서리 */
+
+@font-face { font-family: Pretendard; font-weight: 400; font-display: swap; src: url(fonts/Pretendard-Regular.woff2) format("woff2"); }
+@font-face { font-family: Pretendard; font-weight: 600; font-display: swap; src: url(fonts/Pretendard-SemiBold.woff2) format("woff2"); }
+@font-face { font-family: Pretendard; font-weight: 700; font-display: swap; src: url(fonts/Pretendard-Bold.woff2) format("woff2"); }
+/* 고정폭 글꼴은 영문과 숫자에만 쓰고 한글은 Pretendard로 넘긴다 */
+@font-face { font-family: TermMono; src: local("Consolas"); unicode-range: U+0000-00FF, U+2000-206F, U+25A0-25FF; }
+
+:root {
+  /* 글꼴: 한 가족, 굵기는 세 단계만 */
+  --font: Pretendard, "Malgun Gothic", sans-serif;
+  --mono: TermMono, Pretendard, monospace;
+  --w-body: 400; --w-strong: 600; --w-title: 700;
+
+  /* 바탕색: 넓은 면은 모두 중립색 */
+  --bg: #FFFFFF; --panel: #FFFFFF; --soft: #F0F1F4;
+  --layer: #F3F4F7;  /* 큰 틀(PC, 창)을 채워 흰 바탕 위에 층을 만든다 */
+  --term: #161C2C;   /* 터미널처럼 실제 화면을 그리는 어두운 면 */
+  --ink: #1B2233; --muted: #5F646E; --line: #D5D8DE;
+
+  /* 뜻을 가진 색: 분류, 구간, 상태를 가리킬 때만 쓴다. 같은 색은 끝까지 같은 것을 가리킨다.
+     청록, 남색, 적갈, 빨강 면에는 흰 글자(4.5:1 이상). 황토 면에는 짙은 글자와 짙은 윤곽선. 황토는 글자색이나 가는 선으로 쓰지 않는다 */
+  --c-teal: #12766B; --c-ochre: #C68A0A; --c-navy: #34479E; --c-rust: #C2541B; --c-red: #C8323A;
+
+  /* 모서리: 크기에 따라 다르게. 알약 모양(999px)과 원형 배지는 쓰지 않는다 */
+  --r-lg: 12px;  /* 바깥 틀 */
+  --r-md: 6px;   /* 안쪽 판 */
+  --r-sm: 2px;   /* 꼬리표, 자판 */
+
+  /* 선: 주된 윤곽 2px, 나누는 선 1~1.5px */
+  --stroke: 2px; --hair: 1.5px;
+
+  /* 간격: 8px 단위에서만 고른다 */
+  --s-1: 4px; --s-2: 8px; --s-3: 16px; --s-4: 24px; --s-5: 32px; --s-6: 48px; --s-7: 64px; --s-8: 96px;
+
+  /* 움직임: 0.15~0.4초, 튀지 않게 */
+  --ease-in: cubic-bezier(0, 0, .38, .9);     /* 나타날 때 */
+  --ease-out: cubic-bezier(.2, 0, 1, .9);     /* 사라질 때 */
+  --ease-move: cubic-bezier(.2, 0, .38, .9);  /* 자리를 옮길 때 */
+}
+
+body { font-family: var(--font); font-weight: var(--w-body); color: var(--ink); background: var(--bg);
+       font-variant-numeric: tabular-nums; word-break: keep-all; overflow-wrap: break-word; line-height: 1.5; }
+
+/* 결론을 말하는 한 문장 제목. 제목 위에 꼬리표를 두지 않는다 */
+.title { font-size: 60px; font-weight: var(--w-title); letter-spacing: -.01em; line-height: 1.2; text-wrap: balance; }
+/* 제목 아래 한 줄: 무엇을 어떤 단위와 기간으로 보는지 */
+.sub { font-size: 24px; color: var(--muted); }
+
+/* 판: 흰 면에 가는 선 */
+.panel { background: var(--panel); border: var(--hair) solid var(--line); border-radius: var(--r-md); padding: 24px; }
+.panel h4 { font-size: 26px; font-weight: var(--w-strong); margin-bottom: 8px; }
+.panel p { font-size: 22px; color: var(--muted); }
+
+/* 꼬리표: 네모. 색이 있는 것은 뜻이 있을 때만 */
+.tag { display: inline-block; font-size: 22px; font-weight: var(--w-strong); padding: 4px 12px; border-radius: var(--r-sm); background: var(--soft); color: var(--ink); white-space: nowrap; }
+.tag.line { background: transparent; border: var(--hair) solid currentColor; }
+
+/* 순서가 있을 때만, 한 화면에 한 군데에만 쓰는 숫자 */
+.no { font-weight: var(--w-body); opacity: .6; margin-right: 12px; }
+
+/* 실제 화면이 있는 것: 어두운 면, 색 제목 줄, 고정폭 글자 두세 줄 */
+.screen { background: var(--term); color: #fff; border-radius: 4px; overflow: hidden; }
+.screen > b { display: block; font-size: 30px; font-weight: var(--w-title); padding: 11px 22px; background: var(--ink); }
+.term { display: block; font-family: var(--mono); font-size: 20px; line-height: 1.7; color: #C9D1E3; white-space: pre; margin: 16px 22px; }
+.term i { font-style: normal; color: #8FE3C7; }
+
+/* 큰 틀: 옅은 회색 면에 짙은 윤곽선, 위에 흰 제목 줄 */
+.frame { position: relative; background: var(--layer); border: 2.5px solid var(--ink); border-radius: var(--r-lg); padding-top: 44px; }
+.frame > .bar { position: absolute; left: 0; right: 0; top: 0; height: 44px; padding: 7px 20px; font-size: 22px; font-weight: var(--w-strong); background: #fff; border-bottom: 2px solid var(--ink); border-radius: 10px 10px 0 0; }
+
+/* 표: 여백으로 나누고 선은 머리 줄 아래에만. 숫자 열은 .num 으로 오른쪽에 맞춘다 */
+table.t { border-collapse: collapse; font-size: 22px; }
+table.t th { font-weight: var(--w-strong); color: var(--muted); text-align: left; border-bottom: var(--hair) solid var(--ink); padding: 8px 24px 8px 0; }
+table.t td { padding: 12px 24px 12px 0; white-space: nowrap; }
+table.t .num { text-align: right; }
+
+/* 아래쪽 줄: 문서 제목, 출처(문서 이름과 확인한 날짜), 쪽 번호. 화면 아래에서 54px 안쪽에 둔다 */
+.foot { border-top: 1px solid var(--line); padding-top: 12px; display: flex; justify-content: space-between; font-size: 18px; color: var(--muted); }
+
+/* 영상 자막: 두 줄 이하 */
+.caption { font-size: 27px; color: #fff; background: rgba(22, 28, 44, .92); padding: 8px 24px; border-radius: var(--r-sm); }
+
+/* HTML 문서(읽는 판)의 본문 */
+.doc { font-size: 18px; line-height: 1.6; max-width: 44em; }
+.doc p { margin: 0 0 1em; }
+.doc li { margin: .5em 0; }
+.doc h2 { font-size: 26px; font-weight: var(--w-title); line-height: 1.3; margin: 1.8em 0 .8em; text-wrap: balance; }
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.db
+결과/*
+!결과/.gitkeep
+data/
+github/

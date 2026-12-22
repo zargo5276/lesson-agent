@@ -1,0 +1,20 @@
+[project]
+name = "lesson-agent"
+version = "0.1.0"
+description = "대상, 주제, 시간을 적으면 강의안을 짜 주는 에이전트"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi[standard]>=0.168.4",
+    "pydantic-ai-slim[google]>=2.83.0",
+    "python-dotenv>=1.2.4",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

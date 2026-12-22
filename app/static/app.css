@@ -1,0 +1,80 @@
+* { box-sizing: border-box; margin: 0; }
+body { display: grid; grid-template-columns: 380px 1fr; height: 100vh; font-size: 17px; }
+button { font: inherit; font-weight: 600; padding: 8px 24px; min-height: 44px; color: #fff; background: var(--ink); border: 2px solid var(--ink); border-radius: var(--r-md); cursor: pointer; }
+button.ghost { background: #fff; color: var(--ink); }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 3px solid var(--c-navy); outline-offset: 2px; }
+
+.chat { display: flex; flex-direction: column; min-height: 0; background: var(--layer); border-right: 1px solid var(--line); }
+.chat header { display: flex; justify-content: space-between; align-items: center; padding: 16px 24px; font-size: 20px; font-weight: 700; }
+button.link { padding: 0; background: none; border: 0; color: var(--ink); font-size: 16px; text-decoration: underline; text-underline-offset: 4px; }
+[hidden] { display: none !important; }
+.log { flex: 1; overflow-y: auto; padding: 0 24px 24px; display: flex; flex-direction: column; gap: 16px; }
+.me { align-self: flex-end; max-width: 90%; padding: 12px 16px; background: var(--ink); color: #fff; border-radius: var(--r-md); }
+.fail { padding: 12px 16px; background: #fff; border: 2px solid var(--c-red); border-radius: var(--r-md); }
+.working { color: var(--muted); animation: breathe 1.6s ease-in-out infinite alternate; }
+@keyframes breathe { from { opacity: 1; } to { opacity: .45; } }
+.chat form { display: grid; gap: 8px; padding: 16px 24px 24px; border-top: 1px solid var(--line); }
+.chat label { font-size: 15px; font-weight: 600; }
+textarea { font: inherit; padding: 12px; border: 1.5px solid #858B97; border-radius: var(--r-md); resize: none; }
+
+main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+article { flex: 1; overflow-y: auto; }
+
+/* 표지: 짙은 면은 화면에서 여기 하나만 쓴다 */
+.cover { padding: 40px 48px; background: var(--term); color: #fff; }
+h1 { font-size: 44px; line-height: 1.2; letter-spacing: -.01em; text-wrap: balance; }
+.meta { margin-top: 8px; color: #C9D1E3; }
+.goal { margin-top: 24px; max-width: 40em; font-size: 19px; }
+
+/* 시간표: 칸의 높이가 수업 시간이다. --u 는 1분의 높이 */
+.time { --u: 6px; list-style: none; padding: 32px 48px 48px; }
+.time li { display: grid; grid-template-columns: 56px 128px 1fr; column-gap: 24px; min-height: calc(var(--min) * var(--u)); }
+.time .at { color: var(--muted); font-size: 16px; line-height: 1; }
+.time .block { display: flex; align-items: baseline; gap: 8px; margin-bottom: 3px; padding: 8px 12px; line-height: 1; background: #E1E4EA; border-radius: var(--r-sm); }
+.time .block b { font-size: 32px; font-weight: 700; }
+.time .block.long { flex-direction: column; }
+.time .block.long b { font-size: 72px; letter-spacing: -.02em; }
+.time .block span { font-size: 16px; font-weight: 600; }
+.time .실습 { background: var(--c-teal); color: #fff; }
+.time .설명 { background: var(--c-navy); color: #fff; }
+.time .what { padding-bottom: 12px; line-height: 1.4; }
+.time .what b { display: block; font-size: 20px; font-weight: 600; }
+.time .what span { color: var(--muted); }
+.time .what ol { margin-top: 8px; padding-left: 24px; }
+.time .what li { display: list-item; min-height: 0; margin-bottom: 4px; }
+.time .end { min-height: 0; }
+
+.body { padding: 32px 48px 48px; max-width: 900px; }
+.time + .body { padding-top: 0; }
+.body h2 { font-size: 22px; margin: 0 0 12px; }
+.body * + h2 { margin-top: 32px; }
+.quiz { padding-left: 24px; }
+.quiz li { margin-bottom: 12px; }
+.quiz summary { cursor: pointer; color: var(--muted); font-size: 16px; }
+
+/* 에이전트가 한 일: 대화 안에 이어진 줄로 남긴다 */
+.steps { list-style: none; padding: 0; }
+.steps li { position: relative; padding: 0 0 16px 24px; }
+.steps li::before { content: ""; position: absolute; left: 0; top: 8px; width: 10px; height: 10px; background: var(--muted); border-radius: 2px; }
+.steps li::after { content: ""; position: absolute; left: 4px; top: 22px; bottom: -4px; width: 2px; background: var(--line); }
+.steps li:last-child::after { display: none; }
+.steps b { display: block; font-weight: 600; }
+.steps span { font-size: 16px; color: var(--muted); }
+
+.approve { display: flex; align-items: center; gap: 12px; padding: 16px 48px; border-top: 2px solid var(--ink); }
+.approve p { flex: 1; }
+.approve span { display: block; font-size: 15px; color: var(--muted); }
+
+@media (max-width: 900px) {
+  body { display: block; height: auto; }
+  .log { max-height: 60vh; }
+  .cover, .time, .body, .approve { padding-left: 24px; padding-right: 24px; }
+  .time { --u: 8px; }
+  .time li { grid-template-columns: 32px 84px 1fr; column-gap: 12px; }
+  .time .block { flex-direction: column; gap: 4px; }
+  .time .block.long b { font-size: 52px; }
+  .approve { flex-wrap: wrap; }
+  .approve p { flex-basis: 100%; }
+  h1 { font-size: 32px; }
+}
