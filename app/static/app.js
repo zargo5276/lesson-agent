@@ -1,7 +1,6 @@
 const $ = (id) => document.getElementById(id);
 // 모델이 쓴 글은 textContent로만 넣는다. HTML로 해석하지 않는다
 const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || '', textContent: text || '' });
-const KEY = 'lesson-session';
 const EXAMPLE = '비전공 대학생 대상 RAG 입문, 2시간, 실습 포함';
 let state = null;
 
@@ -22,7 +21,7 @@ function add(event) {
 function working(on) {
   $('working')?.remove();
   if (on) { const p = el('p', 'working', '강의안을 짜고 있습니다'); p.id = 'working'; $('log').append(p); $('log').scrollTop = 1e9; }
-  for (const id of ['send', 'fresh', 'ok', 'revise']) $(id).disabled = on;
+  for (const id of ['send', 'fresh', 'ok', 'revise', 'logout']) $(id).disabled = on;
   if (!on) $('ok').disabled = Boolean(state?.saved);
 }
 
@@ -80,7 +79,6 @@ function draw(lesson) {
 
 function show(next) {
   state = next;
-  localStorage.setItem(KEY, state.session_id);
   $('log').replaceChildren();
   state.log.forEach(add);
   if (!state.lesson) return empty();
@@ -143,7 +141,7 @@ $('msg').onkeydown = (e) => {
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('ask').requestSubmit(); }
 };
 $('revise').onclick = () => $('msg').focus();
-$('fresh').onclick = () => { state = null; localStorage.removeItem(KEY); $('log').replaceChildren(); empty(); $('msg').focus(); };
+$('fresh').onclick = () => { state = null; $('log').replaceChildren(); empty(); $('msg').focus(); };
 $('ok').onclick = async () => {
   $('ok').disabled = true;
   try {
@@ -160,5 +158,16 @@ $('ok').onclick = async () => {
 };
 
 empty();
-const saved = localStorage.getItem(KEY);
-if (saved) fetch(`/api/session/${saved}`).then((r) => (r.ok ? r.json().then(show) : localStorage.removeItem(KEY))).catch(() => {});
+$('logout').onclick = async () => {
+  const response = await fetch('/logout', { method: 'POST' }).catch(() => null);
+  if (response?.ok) location.replace('/');
+  else add({ type: 'fail', text: '로그아웃하지 못했습니다. 서버가 켜져 있는지 확인해 주세요.' });
+};
+// 누구로 로그인했는지 보이고 마지막 대화를 이어서 연다
+fetch('/api/me').then(async (r) => {
+  if (!r.ok) return location.replace('/');
+  const me = await r.json();
+  $('who').textContent = me.name;
+  $('who').title = me.email;
+  if (me.session && !state && !$('log').children.length) show(me.session);
+}).catch(() => {});

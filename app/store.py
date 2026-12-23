@@ -10,7 +10,7 @@ from app.lesson import Lesson
 
 SCHEMA = """CREATE TABLE IF NOT EXISTS sessions (
   id TEXT PRIMARY KEY, messages BLOB, log TEXT NOT NULL DEFAULT '[]',
-  found TEXT NOT NULL DEFAULT '[]', lesson TEXT, revision INTEGER NOT NULL DEFAULT 0, saved TEXT)"""
+  found TEXT NOT NULL DEFAULT '[]', lesson TEXT, revision INTEGER NOT NULL DEFAULT 0, saved TEXT, owner TEXT)"""
 
 
 class Store:
@@ -19,21 +19,34 @@ class Store:
         self.path = path
         with closing(self._open()) as db, db:
             db.execute(SCHEMA)
+            if "owner" not in [c["name"] for c in db.execute("PRAGMA table_info(sessions)")]:
+                db.execute("ALTER TABLE sessions ADD COLUMN owner TEXT")  # 로그인이 없던 판에서 만든 파일
 
     def _open(self) -> sqlite3.Connection:
         db = sqlite3.connect(self.path)
         db.row_factory = sqlite3.Row
         return db
 
-    def create(self) -> str:
+    def create(self, owner: str) -> str:
         sid = uuid.uuid4().hex
         with closing(self._open()) as db, db:
-            db.execute("INSERT INTO sessions (id) VALUES (?)", (sid,))
+            db.execute("INSERT INTO sessions (id, owner) VALUES (?, ?)", (sid, owner))
         return sid
 
-    def get(self, sid: str) -> dict | None:
+    def claim(self, owner: str) -> None:
+        """로그인이 생기기 전의 대화는 처음 로그인한 계정의 것으로 한다."""
+        with closing(self._open()) as db, db:
+            db.execute("UPDATE sessions SET owner = ? WHERE owner IS NULL", (owner,))
+
+    def latest(self, owner: str) -> str | None:
         with closing(self._open()) as db:
-            row = db.execute("SELECT * FROM sessions WHERE id = ?", (sid,)).fetchone()
+            row = db.execute("SELECT id FROM sessions WHERE owner = ? ORDER BY rowid DESC", (owner,)).fetchone()
+        return row["id"] if row else None
+
+    def get(self, sid: str, owner: str) -> dict | None:
+        """남의 대화는 없는 것과 똑같이 답한다."""
+        with closing(self._open()) as db:
+            row = db.execute("SELECT * FROM sessions WHERE id = ? AND owner = ?", (sid, owner)).fetchone()
         if row is None:
             return None
         return dict(row) | {

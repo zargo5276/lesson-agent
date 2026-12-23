@@ -7,17 +7,20 @@ from collections.abc import AsyncIterator
 from pathlib import Path
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from pydantic_ai import UsageLimitExceeded
 from pydantic_ai.exceptions import ModelHTTPError, UnexpectedModelBehavior
 from pydantic_ai.messages import ModelMessagesTypeAdapter
+from starlette.middleware.sessions import SessionMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app import agent as lesson_agent
+from app import auth
 from app.agent import LIMITS, TIMEOUT_SECONDS, Deps, agent
+from app.auth import current_user, user_id
 from app.lesson import Lesson, file_name, save
 from app.store import Store
 
@@ -31,6 +34,10 @@ log = logging.getLogger("uvicorn.error")
 app = FastAPI(title="강의안 제작 에이전트")
 # 내 컴퓨터에서만 쓰는 서비스다. 다른 주소로 들어온 요청은 받지 않는다
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
+# 로그인 상태는 서명한 쿠키에 14일 동안 둔다. 인터넷에 올릴 때는 https_only를 켠다
+app.add_middleware(SessionMiddleware, secret_key=auth.session_signer, session_cookie="lesson_login",
+                   max_age=14 * 24 * 3600, same_site="lax", https_only=False)
+app.include_router(auth.router)
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 store = Store(ROOT / "data" / "agent.db")
 busy: set[str] = set()
@@ -96,7 +103,7 @@ async def work(session: dict, message: str) -> AsyncIterator[str]:
             if lesson is None:
                 history.append({"type": "say", "text": result.output.question})
             store.finish(session["id"], result.all_messages_json(), history, deps.found, lesson)
-            queue.put_nowait({"type": "done", **view(store.get(session["id"]))})
+            queue.put_nowait({"type": "done", **view(store.get(session["id"], session["owner"]))})
         except Exception as error:
             log.exception("에이전트 실행 실패")
             queue.put_nowait({"type": "error", "text": explain(error)})
@@ -114,21 +121,30 @@ async def work(session: dict, message: str) -> AsyncIterator[str]:
 
 
 @app.get("/")
-def index() -> FileResponse:
-    return FileResponse(STATIC / "index.html")
+def index(request: Request) -> FileResponse:
+    page = "index.html" if request.session.get("user") else "login.html"
+    return FileResponse(STATIC / page, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/me")
+def me(user: dict = Depends(current_user)) -> dict:
+    """누구로 로그인했는지와 마지막 대화."""
+    sid = store.latest(user["id"])
+    return {"name": user["name"], "email": user["email"],
+            "session": view(store.get(sid, user["id"])) if sid else None}
 
 
 @app.get("/api/session/{session_id}")
-def read_session(session_id: str) -> dict:
-    session = store.get(session_id)
+def read_session(session_id: str, owner: str = Depends(user_id)) -> dict:
+    session = store.get(session_id, owner)
     if session is None:
         raise HTTPException(404, "대화를 찾을 수 없습니다.")
     return view(session)
 
 
 @app.post("/api/chat")
-async def chat(ask: Ask) -> StreamingResponse:
-    session = store.get(ask.session_id or store.create())
+async def chat(ask: Ask, owner: str = Depends(user_id)) -> StreamingResponse:
+    session = store.get(ask.session_id or store.create(owner), owner)
     if session is None:
         raise HTTPException(404, "대화를 찾을 수 없습니다. 새 강의안으로 시작해 주세요.")
     if session["id"] in busy:
@@ -138,13 +154,13 @@ async def chat(ask: Ask) -> StreamingResponse:
 
 
 @app.post("/api/approve")
-async def approve(body: Approve) -> dict:
+async def approve(body: Approve, owner: str = Depends(user_id)) -> dict:
     """화면에서 본 판만 저장한다. 두 번 눌러도 파일은 하나다."""
-    session = store.get(body.session_id)
+    session = store.get(body.session_id, owner)
     if session is None or session["lesson"] is None:
         raise HTTPException(404, "저장할 강의안이 없습니다.")
     if session["id"] in busy or body.revision != session["revision"]:
         raise HTTPException(409, "강의안이 바뀌었습니다. 새 내용을 확인하고 다시 승인해 주세요.")
     if not session["saved"]:
         store.mark_saved(session["id"], save(session["lesson"], RESULTS).name)
-    return view(store.get(body.session_id))
+    return view(store.get(body.session_id, owner))
